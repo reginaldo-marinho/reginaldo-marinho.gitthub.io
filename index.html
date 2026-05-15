@@ -1,16 +1,439 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rucula.js Teste</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <script src="https://cdn.jsdelivr.net/gh/reginaldo-marinho/rucula-js/dist/rucula.min.js"></script>
+    <title>Visualizador NFe</title>
 
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
 </head>
 
-<body>
-    <h1>Testando Rucula.js</h1>
+<body class="bg-slate-100 h-screen">
+
+    <div class="p-6 h-full">
+
+        <div class="
+            bg-white
+            rounded-2xl
+            border
+            border-slate-200
+            overflow-hidden
+            h-full
+        ">
+
+            <div class="
+                flex
+                items-center
+                justify-between
+                px-5
+                py-4
+                border-b
+                bg-slate-50
+            ">
+                <div>
+                    <h2 class="font-semibold text-slate-700">
+                        Árvore de Dados
+                    </h2>
+
+                    <p class="text-sm text-slate-500">
+                        Navegue utilizando zoom e arraste
+                    </p>
+                </div>
+
+               <button
+                id="btnAbrirModal"
+                class="
+                    px-5
+                    py-3
+                    rounded-xl
+                    bg-emerald-600
+                    hover:bg-emerald-700
+                    text-white
+                    font-medium
+                    shadow-lg
+                    transition
+                ">
+                Informar XML
+            </button>
+            </div>
+
+            <!-- Chart -->
+            <div
+                id="main"
+                class="w-full h-full">
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div
+        id="modalXml"
+        class="
+            fixed
+            inset-0
+            bg-black/50
+            hidden
+            items-center
+            justify-center
+            z-50
+            p-4
+        ">
+
+        <div class="
+            bg-white
+            rounded-2xl
+            shadow-2xl
+            w-full
+            max-w-4xl
+            overflow-hidden
+        ">
+
+            <div class="
+                flex
+                items-center
+                justify-between
+                px-6
+                py-4
+                border-b
+            ">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">
+                        Informar XML da NFe
+                    </h2>
+
+                    <p class="text-sm text-slate-500 mt-1">
+                        Cole abaixo o conteúdo XML da nota fiscal
+                    </p>
+                </div>
+
+                <button
+                    id="btnFecharModal"
+                    class="
+                        w-10
+                        h-10
+                        rounded-full
+                        hover:bg-slate-100
+                        text-slate-600
+                        text-xl
+                    ">
+                    ×
+                </button>
+            </div>
+
+            <!-- Conteúdo -->
+            <div class="p-6">
+
+                <textarea
+                    id="xmlInput"
+                    class="
+                        w-full
+                        h-[400px]
+                        border
+                        border-slate-300
+                        rounded-xl
+                        p-4
+                        font-mono
+                        text-sm
+                        outline-none
+                        focus:ring-4
+                        focus:ring-blue-100
+                        focus:border-blue-500
+                        resize-none
+                    "
+                    placeholder="Cole aqui o XML da NFe..."></textarea>
+
+                <div
+                    id="erroXml"
+                    class="
+                        hidden
+                        mt-4
+                        rounded-xl
+                        bg-red-50
+                        border
+                        border-red-200
+                        text-red-700
+                        px-4
+                        py-3
+                        text-sm
+                    ">
+                </div>
+
+                <!-- Botões -->
+                <div class="flex justify-end gap-3 mt-6">
+
+                    <button
+                        id="btnCancelar"
+                        class="
+                            px-5
+                            py-3
+                            rounded-xl
+                            border
+                            border-slate-300
+                            hover:bg-slate-100
+                            transition
+                        ">
+                        Cancelar
+                    </button>
+
+                    <button
+                        id="btnProcessarXml"
+                        class="
+                            px-5
+                            py-3
+                            rounded-xl
+                            bg-blue-600
+                            hover:bg-blue-700
+                            text-white
+                            font-medium
+                            transition
+                        ">
+                        Processar XML
+                    </button>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+
+        import { transformarJson } from './index.js';
+        import { XMLParser } from 'https://cdn.jsdelivr.net/npm/fast-xml-parser/+esm';
+
+        const chartDom = document.getElementById('main');
+
+        const myChart = echarts.init(chartDom);
+
+        const parser = new XMLParser({
+            ignoreAttributes: false,
+            attributeNamePrefix: "@_"
+        });
+
+       
+        const modal = document.getElementById('modalXml');
+
+        const btnAbrirModal = document.getElementById('btnAbrirModal');
+        const btnFecharModal = document.getElementById('btnFecharModal');
+        const btnCancelar = document.getElementById('btnCancelar');
+
+        btnAbrirModal.addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+
+        function fecharModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        btnFecharModal.addEventListener('click', fecharModal);
+        btnCancelar.addEventListener('click', fecharModal);
+
+      const btnProcessarXml = document.getElementById('btnProcessarXml');
+
+        btnProcessarXml.addEventListener('click', () => {
+
+            const xml = document
+                .getElementById('xmlInput')
+                .value
+                .trim();
+
+            const erroDiv = document.getElementById('erroXml');
+
+            erroDiv.classList.add('hidden');
+            erroDiv.innerHTML = '';
+
+            if (!xml) {
+
+                erroDiv.innerHTML = 'Informe um XML válido.';
+                erroDiv.classList.remove('hidden');
+
+                return;
+            }
+
+            try {
+
+                const nfeJson = parser.parse(xml);
+
+                const arvore = transformarJson(nfeJson);
+
+                renderizarGrafico(arvore);
+
+                fecharModal();
+
+            } catch (error) {
+
+                console.error(error);
+
+                erroDiv.innerHTML = `
+                    Erro ao processar XML.<br>
+                    Verifique se o XML é válido.
+                `;
+
+                erroDiv.classList.remove('hidden');
+            }
+        });
+
+        function renderizarGrafico(r) {
+
+            myChart.setOption({
+
+                backgroundColor: '#ffffff',
+
+                tooltip: {
+                    trigger: 'item',
+                    triggerOn: 'mousemove',
+
+                    backgroundColor: 'rgba(15,23,42,0.95)',
+
+                    borderColor: '#334155',
+                    borderWidth: 1,
+
+                    textStyle: {
+                        color: '#fff',
+                        fontSize: 12
+                    },
+
+                    formatter: function (params) {
+
+                        const value = params.data.value
+                            ? `<div style="margin-top:6px;color:#93c5fd;">
+                                ${params.data.value}
+                            </div>`
+                            : '';
+
+                        return `
+                            <div style="font-weight:bold;">
+                                ${params.data.name}
+                            </div>
+
+                            ${value}
+                        `;
+                    }
+                },
+
+                series: [
+                    {
+                        type: 'tree',
+
+                        data: [r],
+                        top: '5%',
+                        left: '20%',
+                        bottom: '5%',
+                        right: '20%',
+
+                        orient: 'LR',
+
+                        roam: true,
+
+                        initialTreeDepth: 2,
+
+                        expandAndCollapse: true,
+
+                        symbolSize: 20,
+
+                        animationDuration: 600,
+                        animationDurationUpdate: 800,
+
+                        lineStyle: {
+                            color: '#94a3b8',
+                            width: 2,
+                            curveness: 0.4
+                        },
+
+                        itemStyle: {
+                            color: '#2563eb',
+                            borderColor: '#1e293b',
+                            borderWidth: 1
+                        },
+
+                        label: {
+                            position: 'left',
+
+                            verticalAlign: 'middle',
+                            align: 'right',
+
+                            fontSize: 12,
+                            fontWeight: 500,
+
+                            color: '#1e293b',
+
+                            backgroundColor: '#f8fafc',
+
+                            borderColor: '#cbd5e1',
+                            borderWidth: 1,
+
+                            borderRadius: 6,
+
+                            padding: [5, 10],
+
+                            formatter: function (params) {
+
+                                return params.data.value
+                                    ? `${params.data.name}: ${params.data.value}`
+                                    : params.data.name;
+                            }
+                        },
+
+                        leaves: {
+
+                            itemStyle: {
+                                color: '#16a34a'
+                            },
+
+                            label: {
+                                position: 'right',
+
+                                verticalAlign: 'middle',
+                                align: 'left',
+
+                                fontSize: 12,
+
+                                color: '#334155',
+
+                                backgroundColor: '#ffffff',
+
+                                borderColor: '#e2e8f0',
+                                borderWidth: 1,
+
+                                borderRadius: 6,
+
+                                padding: [5, 10],
+
+                                formatter: function (params) {
+
+                                    return params.data.value
+                                        ? `${params.data.name}: ${params.data.value}`
+                                        : params.data.name;
+                                }
+                            }
+                        },
+
+                        emphasis: {
+
+                            focus: 'descendant',
+
+                            itemStyle: {
+                                shadowBlur: 15,
+                                shadowColor: 'rgba(37,99,235,0.4)'
+                            }
+                        }
+                    }
+                ]
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            myChart.resize();
+        });
+
     </script>
+
 </body>
+
 </html>
